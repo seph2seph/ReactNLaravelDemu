@@ -1,9 +1,49 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { useAuth } from "../contexts/AuthContext";
 import { useHeader } from "../contexts/HeaderContext";
 import { useSidebar } from "../contexts/SidebarContext";
+import { useNavigate } from "react-router";
 
 const AppHeader = () => {
   const { isOpen, toggleUserMenu } = useHeader();
   const { toggleSidebar } = useSidebar();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleLogout = async (e: FormEvent) => {
+    try {
+      e.preventDefault();
+
+      setIsLoading(true);
+      await logout();
+      navigate("/");
+    } catch (error) {
+      console.error("Unexpected error during logout:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleUserFullNameFormat = () => {
+    if (!user) return "";
+
+    let fullName = `${user.user.last_name}, ${user.user.first_name}`;
+
+    if (user.user.middle_name) {
+      fullName += ` ${user.user.middle_name.charAt(0)}.`;
+    }
+    if (user.user.suffix_name) {
+      fullName += ` ${user.user.suffix_name}`;
+    }
+    return fullName;
+  };
+  useEffect(() => {
+    if (user) {
+      handleUserFullNameFormat();
+    }
+  }, [user]);
 
   return (
     <>
@@ -37,11 +77,11 @@ const AppHeader = () => {
                 </svg>
               </button>
               <a href="https://flowbite.com" className="flex ms-2 md:me-24">
-                {/* <img
+                <img
                   src="https://flowbite.com/docs/images/logo.svg"
                   className="h-8 me-3"
                   alt="FlowBite Logo"
-                /> */}
+                />
                 <span className="self-center text-xl font-semibold sm:text-2xl whitespace-nowrap">
                   Demo
                 </span>
@@ -58,6 +98,7 @@ const AppHeader = () => {
                     data-dropdown-toggle="dropdown-user"
                   >
                     <span className="sr-only">Open user menu</span>
+                    <img src="" alt="" className="w-8 h-8 rounded-full" />
                   </button>
                 </div>
                 <div
@@ -68,24 +109,20 @@ const AppHeader = () => {
                 >
                   <div className="px-4 py-3" role="none">
                     <p className="text-sm text-gray-900" role="none">
-                      Marc Joseph B. Bolvider
-                    </p>
-                    <p
-                      className="text-sm font-medium text-gray-900 truncate"
-                      role="none"
-                    >
-                      markbolvider@filamer.edu.ph
+                      {handleUserFullNameFormat()}
                     </p>
                   </div>
                   <ul className="py-1" role="none">
                     <li>
-                      <a
-                        href="#"
-                        className="block px-4 py-2 text-sm text-red-600 hover:bg-red-100"
+                      <button
+                        type="submit"
+                        className="block px-4 py-2 text-sm text-red-600 hover:bg-red-100 w-full text-left cursor-pointer disabled:cursor-not-allowed"
                         role="menuitem"
+                        onClick={handleLogout}
+                        disabled={isLoading}
                       >
-                        Sign out
-                      </a>
+                        {isLoading ? "Logging Out..." : "Sign out"}
+                      </button>
                     </li>
                   </ul>
                 </div>

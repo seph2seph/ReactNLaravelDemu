@@ -1,11 +1,17 @@
 import { useCallback, useState } from "react";
 
-export const useToastMessage = (initialMessage: string, initialIsVisible: boolean) => {
+export const useToastMessage = (
+    initialMessage: string, 
+    initialIsVisible: boolean,
+    intialIsFailed: boolean = false
+) => {
     const [message, setMessage] = useState(initialMessage)
+    const [isFailed, setIsFailed] = useState(intialIsFailed)
     const [isVisible, setIsVisible] = useState(initialIsVisible)
     
-    const showToastMessage = useCallback((msg: string) => {
+    const showToastMessage = useCallback((msg: string, failed: boolean = false) => {
         setMessage(msg)
+        setIsFailed(failed)
         setIsVisible(true)
     }, [])
     
@@ -20,6 +26,7 @@ export const useToastMessage = (initialMessage: string, initialIsVisible: boolea
     
     return {
         message,
+        isFailed,
         isVisible,
         showToastMessage,
         closeToastMessage,

@@ -10,10 +10,10 @@ const GenderMainPage = () => {
   const location = useLocation();
   const {
     message: toastMessage,
-    isVisible: toustMessageIsVisible,
+    isVisible: toastMessageIsVisible,
     showToastMessage,
     closeToastMessage,
-  } = useToastMessage("", false);
+  } = useToastMessage("", false, false);
 
   const { refresh, handleRefresh } = useRefresh(false);
 
@@ -32,7 +32,8 @@ const GenderMainPage = () => {
     <>
       <ToastMessage
         message={toastMessage}
-        isVisible={toustMessageIsVisible}
+        isFailed={false}
+        isVisible={toastMessageIsVisible}
         onClose={closeToastMessage}
       />
       <div className="grid grid-cols-2 gap-4">
