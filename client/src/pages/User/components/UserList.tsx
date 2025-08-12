@@ -9,6 +9,7 @@ import {
 import UserService from "../../../services/UserService";
 import Spinner from "../../../components/Spinner/Spinner";
 import type { UserColumns } from "../../../interfaces/UserInterface";
+import FloatingLabelInput from "../../../components/Input/FloatingLabelInput";
 
 interface AddUserModalProps {
   onAddUser: () => void;
@@ -28,14 +29,20 @@ const UserList: FC<AddUserModalProps> = ({
   const [userTableCurrentPage, setUserTableCurrentPage] = useState(1);
   const [userTableLastPage, setUserTableLastPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
   const tableRef = useRef<HTMLTableElement>(null);
 
-  const handleLoadUsers = async (page: number, append = false) => {
+  const handleLoadUsers = async (
+    page: number,
+    append = false,
+    search: string
+  ) => {
     try {
       setLoadingUsers(true);
 
-      const res = await UserService.loadUsers(page);
+      const res = await UserService.loadUsers(page, search);
 
       if (res.status === 200) {
         const userData = res.data.users.data || res.data.users || [];
@@ -71,7 +78,7 @@ const UserList: FC<AddUserModalProps> = ({
       hasMore &&
       !loadingUsers
     ) {
-      handleLoadUsers(userTableCurrentPage + 1, true);
+      handleLoadUsers(userTableCurrentPage + 1, true, debouncedSearch);
     }
   }, [hasMore, loadingUsers, userTableCurrentPage]);
 
@@ -104,8 +111,20 @@ const UserList: FC<AddUserModalProps> = ({
   }, [handleScroll]);
 
   useEffect(() => {
-    handleLoadUsers(userTableCurrentPage, false);
-  }, [refreshKey]);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 800);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    setUsers([]);
+    setUserTableCurrentPage(1);
+    setHasMore(true);
+
+    handleLoadUsers(userTableCurrentPage, false, debouncedSearch);
+  }, [refreshKey, debouncedSearch]);
 
   return (
     <>
@@ -117,8 +136,19 @@ const UserList: FC<AddUserModalProps> = ({
           <Table>
             <caption className="mb-4">
               <div className="border-b border-gray-100">
-                <div className="flex justify-end items-center p-4">
+                <div className="flex justify-between p-4">
+                  <div className="w-64">
+                    <FloatingLabelInput
+                      label="Search"
+                      type="text"
+                      name="search"
+                      value={search}
+                      autoFocus
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                  </div>
                   <button
+                    type="button"
                     className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 font-medium shadow-sm transition cursor-pointer"
                     onClick={onAddUser}
                   >
@@ -207,6 +237,15 @@ const UserList: FC<AddUserModalProps> = ({
                     </TableCell>
                   </TableRow>
                 ))
+              ) : !loadingUsers && (users.length ?? 0) <= 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={6}
+                    className="text-center py-3 px-4 font-medium"
+                  >
+                    No Records Found
+                  </TableCell>
+                </TableRow>
               ) : (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-3 px-4">
